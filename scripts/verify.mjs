@@ -50,7 +50,7 @@ app.whenReady().then(async () => {
   if (!home.includes("read the web")) {
     throw new Error("home missing hero: " + homeText.slice(0, 500));
   }
-  if (!home.includes("demo orbit") && !home.includes("grok live")) {
+  if (!home.includes("connect ai") && !home.includes("no ai connected")) {
     throw new Error("home missing chrome: " + homeText.slice(0, 500));
   }
   if (!home.includes("with a spine")) throw new Error("home missing lede");
@@ -132,7 +132,7 @@ app.whenReady().then(async () => {
   }
   await shot(win, "06-mosaic");
 
-  await evalJs(win, `document.querySelector('.demo-pill, .live-pill')?.click()`);
+  await evalJs(win, `document.querySelector('.ai-button')?.click()`);
   await sleep(400);
   const settings = await evalJs(win, "document.body.innerText");
   if (!settings.toLowerCase().includes("give helix a grok key")) {

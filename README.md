@@ -11,7 +11,7 @@ Get the latest `.exe` from **[Releases](https://github.com/shawnwklein/helix-bro
 
 Windows SmartScreen may warn because the build is unsigned. Choose **More info → Run anyway**.
 
-Click the **Demo orbit** pill (top right) to connect your AI. Without one, Helix still opens in demo orbit.
+Click **Connect AI** (top right) to turn on a subscription or paste an API key. Without one, Helix shows demo answers.
 
 ## Connect your AI
 

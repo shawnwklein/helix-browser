@@ -60,6 +60,17 @@ export function Constellation() {
           This thread is <b>{face?.name}</b>’s — cookies locked to this Face,
           same window. {s.demo ? "Your AI" : s.assistant} is the other strand: Scout, Skeptic, Fork.
         </p>
+        {s.demo && (
+          <div className="connect-callout" role="note">
+            <span>
+              <b>No AI connected yet.</b> Answers here are demo samples until you turn on a subscription or add an
+              API key.
+            </span>
+            <button className="btn primary" onClick={() => s.setSettingsOpen(true)}>
+              Connect your AI
+            </button>
+          </div>
+        )}
         <form
           className={`ask-field${split ? " split-open" : ""}`}
           onSubmit={(e) => {

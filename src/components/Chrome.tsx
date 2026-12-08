@@ -315,7 +315,7 @@ export function Chrome() {
           ▦
         </button>
         <button
-          className={(s.demo ? "demo-pill" : "live-pill") + " hide-narrow"}
+          className={`ai-button ${s.demo ? "demo" : "live"}`}
           onClick={() => s.setSettingsOpen(true)}
           title={
             s.demo
@@ -325,7 +325,14 @@ export function Chrome() {
                 : `${s.assistant} answers`
           }
         >
-          {s.demo ? "Demo orbit" : `${s.assistant} live`}
+          {s.demo ? (
+            "Connect AI"
+          ) : (
+            <>
+              <i className="ai-dot" />
+              {s.assistant}
+            </>
+          )}
         </button>
       </div>
     </header>

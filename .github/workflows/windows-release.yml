@@ -60,7 +60,7 @@ jobs:
 
             Windows SmartScreen may warn because the build is unsigned. Choose **More info → Run anyway**.
 
-            Click the Demo orbit pill to connect your AI. Helix tries your connections in order and moves on when one is out of credits or signed out. Without one, Helix runs in demo orbit.
+            Click Connect AI (top right) to turn on a subscription or paste an API key. Helix tries your connections in order and moves on when one is out of credits or signed out. Without one, Helix runs in demo orbit.
           files: |
             release/*.exe
         env:
