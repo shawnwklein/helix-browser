@@ -7,9 +7,9 @@ export const STARTERS = [
   },
   {
     kicker: "Models",
-    title: "Where Grok is actually better — with evidence, not slogans.",
+    title: "Which AI is actually better at what — with evidence, not slogans.",
     query:
-      "What is Grok actually better at than other frontier models in 2026, with evidence? Include live reaction on X.",
+      "Compare Grok, ChatGPT, Claude and Gemini in 2026: what is each actually better at, with evidence rather than marketing? Include what heavy users are saying.",
   },
   {
     kicker: "Agents",
@@ -33,4 +33,5 @@ export const COMMANDS = [
   { cmd: "/mosaic", hint: "Lay the continuum on a table" },
   { cmd: "/reader", hint: "Toggle Helix Reader" },
   { cmd: "/pulse", hint: "Jump to X in the current answer" },
+  { cmd: "/settings", hint: "Connect your AI: subscriptions and API keys" },
 ];

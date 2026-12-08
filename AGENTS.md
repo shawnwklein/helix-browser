@@ -1,6 +1,8 @@
 # Helix
 
-Grok-native Chromium browser. Public GitHub repo: `shawnwklein/helix-browser`.
+Research browser that works with any AI subscription (Claude Code, Codex, Grok CLI, Gemini CLI, Cursor Agent) or API credits (xAI, OpenAI, Anthropic, Gemini, OpenRouter, OpenAI-compatible). Public GitHub repo: `shawnwklein/helix-browser`.
+
+Before finishing a change, run `npm run check` (typecheck, intent tests, provider tests, build); `.hermes/done-check` runs the same gate. Provider code lives in `server/providers/`; add a fixture-based parser test in `scripts/providers.test.ts` for any new provider or output format.
 
 ## Releases
 

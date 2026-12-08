@@ -5,11 +5,16 @@ import path from "node:path";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  if (env.XAI_API_KEY && !process.env.XAI_API_KEY) {
-    process.env.XAI_API_KEY = env.XAI_API_KEY;
-  }
-  if (env.HELIX_MODEL && !process.env.HELIX_MODEL) {
-    process.env.HELIX_MODEL = env.HELIX_MODEL;
+  for (const name of [
+    "XAI_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "OPENROUTER_API_KEY",
+    "HELIX_MODEL",
+  ]) {
+    if (env[name] && !process.env[name]) process.env[name] = env[name];
   }
   return {
     plugins: [react(), helixApiPlugin()],

@@ -49,7 +49,7 @@ jobs:
           draft: false
           generate_release_notes: true
           body: |
-            **Helix** is a Grok-native Chromium browser for Windows.
+            **Helix** is a research browser for Windows that works with the AI you already pay for: Claude, ChatGPT, Grok, Gemini and Cursor subscriptions, or API credits (xAI, OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other compatible servers).
 
             ### Download
             - **portable.exe** — no installer, run it
@@ -60,7 +60,7 @@ jobs:
 
             Windows SmartScreen may warn because the build is unsigned. Choose **More info → Run anyway**.
 
-            Paste an xAI key in Settings (the Demo orbit pill) for live Grok. Without a key, Helix runs in demo orbit.
+            Click the Demo orbit pill to connect your AI. Helix tries your connections in order and moves on when one is out of credits or signed out. Without one, Helix runs in demo orbit.
           files: |
             release/*.exe
         env:

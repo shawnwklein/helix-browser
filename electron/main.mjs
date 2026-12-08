@@ -3,8 +3,10 @@ import {
   BrowserWindow,
   WebContentsView,
   ipcMain,
+  safeStorage,
   shell,
 } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startHelixHost } from "./host.mjs";
@@ -108,7 +110,7 @@ function viewFor(tabId, partition) {
   });
   const ua = view.webContents
     .getUserAgent()
-    .replace(/Electron\/\S+/, "Helix/0.2");
+    .replace(/Electron\/\S+/, `Helix/${app.getVersion()}`);
   view.webContents.setUserAgent(ua);
   view.webContents.setWindowOpenHandler(({ url }) => {
     const dest = url || "";
@@ -144,11 +146,40 @@ function viewFor(tabId, partition) {
   return view;
 }
 
+/**
+ * AI connections (API keys, chosen models) live in the user's app data folder,
+ * encrypted with the operating system's key store (DPAPI on Windows, Keychain
+ * on macOS, libsecret on Linux). Without OS encryption the file is still
+ * private to this user.
+ */
+function secretStore() {
+  const file = path.join(app.getPath("userData"), "connections.bin");
+  const secure = safeStorage.isEncryptionAvailable();
+  return {
+    secure,
+    where: file,
+    load() {
+      if (!fs.existsSync(file)) return null;
+      const buf = fs.readFileSync(file);
+      if (buf.subarray(0, 6).toString() === "PLAIN:") return buf.subarray(6).toString("utf8");
+      return safeStorage.decryptString(buf);
+    },
+    save(data) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const body = secure
+        ? safeStorage.encryptString(data)
+        : Buffer.concat([Buffer.from("PLAIN:"), Buffer.from(data, "utf8")]);
+      fs.writeFileSync(file, body, { mode: 0o600 });
+    },
+  };
+}
+
 async function resolveChromeUrl() {
   if (!app.isPackaged) {
     return process.env.HELIX_URL || "http://127.0.0.1:5173";
   }
-  const { handleApi } = await import("./helix-api.mjs");
+  const { handleApi, configureStore } = await import("./helix-api.mjs");
+  configureStore(secretStore());
   host = await startHelixHost({
     distDir: path.join(__dirname, "../dist"),
     handleApi,

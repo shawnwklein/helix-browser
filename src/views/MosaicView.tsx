@@ -26,7 +26,7 @@ export function MosaicView() {
       <div className="pane-kicker">Mosaic</div>
       <h1>{s.continuum.question || "Lay the argument on the table"}</h1>
       <p className="lede" style={{ margin: 0 }}>
-        Tabs are evidence. Findings are vertebrae. Grok does not rearrange your
+        Tabs are evidence. Findings are vertebrae. Helix does not rearrange your
         taste — it groups what holds, what fails, and what is still a fight.
       </p>
       <div className="mosaic-grid">

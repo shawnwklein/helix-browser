@@ -25,6 +25,8 @@ export type AnswerState = HelixMeta & {
   responseId?: string;
   error?: string;
   streaming: boolean;
+  /** Which connection wrote this answer, e.g. "Claude · sonnet". */
+  answeredBy?: string;
 };
 
 export type ExtractedPage = {

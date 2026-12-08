@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Helix done-check: typecheck, intent tests, provider tests, build, and a
+# real-browser walk of the AI connections in its own invisible display.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+step() { printf '\n== %s\n' "$1"; }
+fail() { printf '\ndone-check FAILED: %s\n' "$1"; exit 1; }
+
+[ -d node_modules ] || { step "npm ci"; npm ci --no-audit --no-fund >/dev/null 2>&1 || fail "npm ci"; }
+
+# npm 11 skips install scripts, so Electron's binary may be missing.
+if [ ! -f node_modules/electron/path.txt ]; then
+  step "electron binary"
+  bash scripts/ensure-electron.sh || fail "Electron binary missing; run: bash scripts/ensure-electron.sh"
+fi
+
+step "typecheck";  npx tsc --noEmit -p tsconfig.json || fail "typecheck"
+step "intent tests"; node scripts/test-intent.mjs || fail "intent tests"
+step "provider tests"; node scripts/test-providers.mjs || fail "provider tests"
+step "build"; npm run --silent build >/dev/null || fail "build"
+node --check electron/main.mjs && node --check electron/helix-api.mjs || fail "electron entry does not parse"
+
+step "ui walk"
+UI=(node_modules/.bin/electron --no-sandbox scripts/ui-pass.mjs)
+if command -v xvfb-run >/dev/null 2>&1; then
+  out=$(timeout 300 xvfb-run -a "${UI[@]}" 2>&1); code=$?
+elif [ -n "${DISPLAY:-}" ]; then
+  out=$(timeout 300 "${UI[@]}" 2>&1); code=$?
+else
+  fail "ui walk needs xvfb-run (sudo apt install xvfb)"
+fi
+printf '%s\n' "$out" | grep -E '^ui pass|^- ' | head -40
+[ $code -eq 0 ] || fail "ui walk"
+
+printf '\ndone-check passed\n'

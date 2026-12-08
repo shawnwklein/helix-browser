@@ -28,7 +28,7 @@ export function Continuum() {
           <p className="spine-q">{s.continuum.question}</p>
         ) : (
           <p className="spine-empty">
-            Ask Grok as <b>{face?.name}</b> — the argument stays here while this Face wanders
+            Ask {s.assistant} as <b>{face?.name}</b> — the argument stays here while this Face wanders
           </p>
         )}
 

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { extractUrl, fetchStatus, streamGrok } from "./lib/client";
+import { extractUrl, fetchStatus, streamAi } from "./lib/client";
 import { rememberEcho } from "./lib/echo";
 import {
   defaultFaces,
@@ -96,6 +96,12 @@ type HelixState = {
   hasKey: boolean;
   demo: boolean;
   model: string;
+  /** What the connected AI is called in the chrome: "Claude", "Grok", "Helix" in demo. */
+  assistant: string;
+  /** What answers can draw on: "the live web and X", "the live web"… */
+  reach: string;
+  /** Connections that take over when the first one is out of credits. */
+  fallbacks: string[];
   faceStayPulse: number;
   boot: () => Promise<void>;
   persist: () => void;
@@ -179,7 +185,10 @@ export const useHelix = create<HelixState>((set, get) => ({
   omniboxFocus: false,
   hasKey: false,
   demo: true,
-  model: "grok-4.6",
+  model: "demo",
+  assistant: "Helix",
+  reach: "the live web",
+  fallbacks: [],
   faceStayPulse: 0,
 
   persist: () => {
@@ -254,7 +263,14 @@ export const useHelix = create<HelixState>((set, get) => ({
   refreshStatus: async () => {
     try {
       const st = await fetchStatus();
-      set({ hasKey: st.hasKey, demo: st.demo, model: st.model });
+      set({
+        hasKey: st.hasKey,
+        demo: st.demo,
+        model: st.model,
+        assistant: st.assistant || "Helix",
+        reach: st.reach || "the live web",
+        fallbacks: st.fallbacks || [],
+      });
     } catch {
       /* offline chrome still works */
     }
@@ -520,7 +536,7 @@ export const useHelix = create<HelixState>((set, get) => ({
       .filter(Boolean)
       .join("\n");
 
-    const path = opts?.fork ? "/api/grok/fork" : "/api/grok/research";
+    const path = opts?.fork ? "/api/ai/fork" : "/api/ai/research";
     const body = opts?.fork
       ? { claim: opts.claim || query, context: ctx }
       : { query, context: ctx };
@@ -533,8 +549,13 @@ export const useHelix = create<HelixState>((set, get) => ({
       }));
     };
 
-    streamGrok(path, body, {
+    streamAi(path, body, {
       onStatus: (phase, label) => patch((a) => ({ ...a, phase, phaseLabel: label })),
+      onProvider: (p) =>
+        patch((a) => ({
+          ...a,
+          answeredBy: p.model && p.model !== p.name ? `${p.name} · ${p.model}` : p.name,
+        })),
       onMeta: (meta) =>
         patch((a) => ({
           ...a,
@@ -668,8 +689,8 @@ export const useHelix = create<HelixState>((set, get) => ({
         { id, mode, text: "", streaming: true, at: Date.now() },
       ].slice(-12),
     }));
-    streamGrok(
-      "/api/grok/mind",
+    streamAi(
+      "/api/ai/mind",
       { mode, page },
       {
         onDelta: (text) =>

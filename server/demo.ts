@@ -1,4 +1,4 @@
-import type { HelixMeta, StreamHandlers } from "./grok";
+import type { HelixMeta, StreamHandlers } from "./engine";
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));

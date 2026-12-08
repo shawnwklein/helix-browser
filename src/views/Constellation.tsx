@@ -58,7 +58,7 @@ export function Constellation() {
         </h1>
         <p className="lede">
           This thread is <b>{face?.name}</b>’s — cookies locked to this Face,
-          same window. Grok is the other strand: Scout, Skeptic, Fork.
+          same window. {s.demo ? "Your AI" : s.assistant} is the other strand: Scout, Skeptic, Fork.
         </p>
         <form
           className={`ask-field${split ? " split-open" : ""}`}
@@ -117,10 +117,10 @@ export function Constellation() {
                 }}
               >
                 <b>
-                  Ask Grok about {preview.text}
+                  Ask {s.assistant} about {preview.text}
                   <kbd className="enter-hint">Enter</kbd>
                 </b>
-                <span>Research with the live web and X</span>
+                <span>Research with {s.reach}</span>
               </button>
               <button
                 type="button"

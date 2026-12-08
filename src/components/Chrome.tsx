@@ -57,7 +57,7 @@ export function Chrome() {
       }
       if (e.key === "Escape") {
         h.setCommandOpen(false);
-        h.setSettingsOpen(false);
+        // The connections sheet closes itself on Escape so it can save first.
         setSplit(false);
       }
     };
@@ -268,10 +268,10 @@ export function Chrome() {
                 }}
               >
                 <b>
-                  Ask Grok about {preview.text}
+                  Ask {s.assistant} about {preview.text}
                   <kbd className="enter-hint">Enter</kbd>
                 </b>
-                <span>Research with the live web and X</span>
+                <span>Research with {s.reach}</span>
               </button>
               <button
                 type="button"
@@ -317,9 +317,15 @@ export function Chrome() {
         <button
           className={(s.demo ? "demo-pill" : "live-pill") + " hide-narrow"}
           onClick={() => s.setSettingsOpen(true)}
-          title="Settings"
+          title={
+            s.demo
+              ? "Connect an AI subscription or API key"
+              : s.fallbacks.length
+                ? `${s.assistant} answers first; then ${s.fallbacks.join(", ")}`
+                : `${s.assistant} answers`
+          }
         >
-          {s.demo ? "Demo orbit" : "Grok live"}
+          {s.demo ? "Demo orbit" : `${s.assistant} live`}
         </button>
       </div>
     </header>

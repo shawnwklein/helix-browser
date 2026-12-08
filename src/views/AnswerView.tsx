@@ -20,7 +20,7 @@ export function AnswerView({ tab }: { tab: Tab }) {
         <div className="kicker-row">
           <span>{tab.isFork ? "Fork" : "Research"}</span>
           <span>·</span>
-          <span>{s.demo ? "demo orbit" : s.model}</span>
+          <span>{s.demo ? "demo orbit" : a.answeredBy || s.model}</span>
           {a.streaming && <span>· live</span>}
         </div>
         {a.streaming && !a.title && (

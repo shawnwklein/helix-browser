@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { COMMANDS } from "../lib/starters";
-import { saveKey } from "../lib/client";
+import { ConnectionsSheet } from "./Connections";
 import { useHelix } from "../store";
 
 export function CommandPalette() {
@@ -22,7 +22,7 @@ export function CommandPalette() {
       { k: "face", label: "New Face", run: () => s.setFaceNamerOpen(true) },
       { k: "continuum", label: "Toggle Continuum", run: s.toggleContinuum },
       { k: "mind", label: "Toggle Split Mind", run: s.toggleMind },
-      { k: "settings", label: "Settings / API key", run: () => s.setSettingsOpen(true) },
+      { k: "settings", label: "AI connections — subscriptions and API keys", run: () => s.setSettingsOpen(true) },
       ...COMMANDS.map((c) => ({
         k: c.cmd,
         label: `${c.cmd} — ${c.hint}`,
@@ -34,6 +34,7 @@ export function CommandPalette() {
   }, [q, s]);
 
   useEffect(() => {
+    if (!s.commandOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" && items[0]) {
         e.preventDefault();
@@ -73,47 +74,7 @@ export function CommandPalette() {
   );
 }
 
+/** Settings is the AI connections sheet: subscriptions, API keys, order. */
 export function SettingsModal() {
-  const s = useHelix();
-  const [key, setKey] = useState(() => localStorage.getItem("helix:key") || "");
-  if (!s.settingsOpen) return null;
-  return (
-    <div className="modal-back" onClick={() => s.setSettingsOpen(false)}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="pane-kicker">SpaceXAI</div>
-        <h2>Give Helix a Grok key</h2>
-        <p>
-          Helix talks only to xAI — model {s.model} — with live web search and X
-          search. The key stays on this machine (environment, or this session).
-          It is never shipped into page worlds.
-        </p>
-        <input
-          type="password"
-          placeholder="xai-…"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-        />
-        <p style={{ fontSize: 12 }}>
-          Create a key at console.x.ai. Without one, Helix stays in demo orbit:
-          the chrome is real, the fusion starter is canned, and no invented
-          citations are presented as live.
-        </p>
-        <div className="row">
-          <button className="btn" onClick={() => s.setSettingsOpen(false)}>
-            Close
-          </button>
-          <button
-            className="btn primary"
-            onClick={async () => {
-              await saveKey(key.trim());
-              await s.refreshStatus();
-              s.setSettingsOpen(false);
-            }}
-          >
-            Use this key
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  return <ConnectionsSheet />;
 }

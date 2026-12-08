@@ -1851,10 +1851,10 @@ if (
   process.exit(1);
 }
 if (
-  !continuumSrc.includes("Ask Grok as") ||
+  !continuumSrc.includes("Ask {s.assistant} as") ||
   !continuumSrc.includes("this Face wanders")
 ) {
-  console.error("Continuum empty lede must be Ask Grok as {name} while this Face wanders");
+  console.error("Continuum empty lede must be Ask {assistant} as {name} while this Face wanders");
   process.exit(1);
 }
 if (
