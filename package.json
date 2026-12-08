@@ -1,7 +1,7 @@
 {
   "name": "helix",
   "productName": "Helix",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Helix is a research browser that works with any AI you already pay for: Claude, ChatGPT, Grok, Gemini, Cursor subscriptions, or API credits.",
   "author": "Helix",

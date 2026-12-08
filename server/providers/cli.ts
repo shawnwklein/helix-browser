@@ -140,7 +140,9 @@ function plan(kind: ProviderKind, input: RunInput, model?: string): Plan {
           "-s",
           "read-only",
           "-c",
-          `web_search="${input.search ? "live" : "disabled"}"`,
+          // Unquoted on purpose: Codex reads a bare word as a string, and
+          // quotes do not survive cmd.exe when Codex is an npm .cmd shim.
+          `web_search=${input.search ? "live" : "disabled"}`,
           ...(m ? ["-m", m] : []),
           "-",
         ],

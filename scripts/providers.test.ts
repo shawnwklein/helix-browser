@@ -495,7 +495,10 @@ if (!WIN) {
   );
   script(
     "codex",
-    `process.stdin.resume();process.stdin.on("end",()=>{console.log(JSON.stringify({type:"turn.failed",error:{message:"workspace routing discovery unauthorized (401)"}}));process.exit(1);});`,
+    `const a=process.argv.slice(2);process.stdin.resume();process.stdin.on("end",()=>{
+      if(a.some(x=>x.includes('"'))){console.log(JSON.stringify({type:"turn.failed",error:{message:"quoted argument "+a.join(" ")}}));process.exit(3);}
+      if(!a.some(x=>/^web_search=(live|disabled)$/.test(x))){console.log(JSON.stringify({type:"turn.failed",error:{message:"no web_search setting: "+a.join(" ")}}));process.exit(3);}
+      console.log(JSON.stringify({type:"turn.failed",error:{message:"workspace routing discovery unauthorized (401)"}}));process.exit(1);});`,
   );
   script("cursor-agent", `process.stderr.write("Error: You've hit your usage limit\\n");process.exit(2);`);
   const oldPath = process.env.PATH;
@@ -514,7 +517,7 @@ if (!WIN) {
     const { ev } = collect();
     await assert.rejects(
       runCli("codex-cli", {}, { system: "S", user: "q", search: true }, ev),
-      (e: Error) => e instanceof ProviderError && e.kind === "auth",
+      (e: Error) => e instanceof ProviderError && e.kind === "auth" && /401/.test(e.message),
     );
   });
 
