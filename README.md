@@ -34,7 +34,7 @@ Helix asks your connections top to bottom. If one is out of credits, over its us
 | xAI (Grok) API | yes | yes |
 | OpenAI, Anthropic, Gemini, OpenRouter APIs | yes (their own search tool) | — |
 | Claude / ChatGPT / Grok / Gemini / Cursor subscriptions | yes (the app's web search) | — |
-| Ollama, LM Studio and other compatible servers | Helix searches for them and hands over the sources | — |
+| Ollama, LM Studio and other compatible servers | Helix searches for them in a hidden browser window (Wikipedia in the web preview) and hands over only results that match the question | — |
 
 Keys are stored encrypted with the operating system's key store (DPAPI on Windows, Keychain on macOS, libsecret on Linux) and are never handed to the browser chrome or to web pages. Environment variables (`XAI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`) work too and are never written to disk. Each connection's model is picked from the provider's live list (newest by default) or set by you.
 

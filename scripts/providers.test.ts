@@ -20,7 +20,7 @@ import {
 } from "../server/providers/connections";
 import { runWithFallback } from "../server/providers/router";
 import { classifyError, ProviderError, type Connection } from "../server/providers/types";
-import { bingUrl, parseBing, parseResults } from "../server/websearch";
+import { bingUrl, configureBrowserSearch, keywords, parseBing, parseResults, relevant, searchWeb } from "../server/websearch";
 import { handleApi } from "../server/api";
 
 let passed = 0;
@@ -265,6 +265,47 @@ await test("Bing results decode their /ck/a redirect links", () => {
     { url: "https://www.nasa.gov/artemis/", title: "Artemis - NASA", snippet: "Artemis II flew." },
     { url: "https://example.com/b", title: "B", snippet: "b" },
   ]);
+});
+
+await test("search: key words, and junk results for a question are dropped", () => {
+  const q = "What did the most recent NASA Artemis mission accomplish, and what is next?";
+  assert.deepEqual(keywords(q), ["nasa", "artemis", "mission", "accomplish"]);
+  // Recorded 2026-12-08: scripted Bing matched only the word "did".
+  const junk = [
+    { url: "https://www.d-id.com/", title: "D-ID | The #1 Choice for AI Generated Video Creation Platform", snippet: "" },
+    { url: "https://www.merriam-webster.com/dictionary/did", title: "DID Definition & Meaning", snippet: "past tense of do" },
+  ];
+  for (const h of junk) assert.equal(relevant(h, keywords(q)), false, h.url);
+  assert.equal(
+    relevant({ url: "https://www.nasa.gov/artemis-ii/", title: "Artemis II: NASA's First Crewed Lunar Flyby", snippet: "" }, keywords(q)),
+    true,
+  );
+  assert.equal(relevant({ url: "https://x.example", title: "anything", snippet: "" }, keywords("what is it")), true);
+});
+
+await test("search: the desktop's hidden-window results are decoded and filtered", async () => {
+  const enc = "a1" + Buffer.from("https://www.nasa.gov/artemis/").toString("base64");
+  const prev = process.env.HELIX_SEARCH_ENDPOINT;
+  delete process.env.HELIX_SEARCH_ENDPOINT;
+  const realFetch = globalThis.fetch;
+  // No network: page extraction and Wikipedia both fail fast.
+  globalThis.fetch = (async () => {
+    throw new Error("offline");
+  }) as typeof fetch;
+  try {
+    configureBrowserSearch(async () => [
+      { url: `https://www.bing.com/ck/a?!&&p=1&u=${enc}`, title: "Artemis program - NASA", snippet: "NASA Artemis mission to the Moon" },
+      { url: "https://www.d-id.com/", title: "D-ID video", snippet: "" },
+      { url: "https://www.bing.com/images/search?q=x", title: "Images of NASA Artemis", snippet: "" },
+    ]);
+    const found = await searchWeb("What did the most recent NASA Artemis mission accomplish?");
+    assert.deepEqual(found.map((f) => f.url), ["https://www.nasa.gov/artemis/"]);
+    assert.equal(found[0].text, "NASA Artemis mission to the Moon");
+  } finally {
+    configureBrowserSearch(null);
+    globalThis.fetch = realFetch;
+    if (prev !== undefined) process.env.HELIX_SEARCH_ENDPOINT = prev;
+  }
 });
 
 // ---------------------------------------------------------------- mock API server

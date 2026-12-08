@@ -81,15 +81,34 @@ async function get(url: string, init: RequestInit, signal?: AbortSignal) {
 
 type Engine = (q: string, signal?: AbortSignal) => Promise<Hit[]>;
 
-const bing: Engine = async (q, signal) =>
-  parseBing(
-    await get(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=en&cc=US`, { headers: HEADERS }, signal),
-  );
+/**
+ * A search run in a real, hidden Chromium window. Search pages answer scripted
+ * requests with bot checks or one-word matches; a real browser gets the real
+ * results. The desktop app installs one; the web preview has none.
+ */
+export type BrowserSearch = (query: string) => Promise<{ url: string; title: string; snippet: string }[]>;
+let browserSearch: BrowserSearch | null = null;
+export function configureBrowserSearch(fn: BrowserSearch | null) {
+  browserSearch = fn;
+}
 
-const duckduckgo: Engine = async (q, signal) =>
+const inBrowser: Engine = async (q) => {
+  if (!browserSearch) return [];
+  try {
+    const raw = await browserSearch(q);
+    return raw
+      .map((h) => ({ ...h, url: bingUrl(h.url) }))
+      .filter((h) => /^https?:/.test(h.url) && !/\.bing\.com$|^bing\.com$/.test(new URL(h.url).hostname));
+  } catch {
+    return [];
+  }
+};
+
+/** Only used by tests, which point HELIX_SEARCH_ENDPOINT at a local page. */
+const endpoint: Engine = async (q, signal) =>
   parseResults(
     await get(
-      process.env.HELIX_SEARCH_ENDPOINT || "https://html.duckduckgo.com/html/",
+      process.env.HELIX_SEARCH_ENDPOINT || "",
       {
         method: "POST",
         headers: { ...HEADERS, "Content-Type": "application/x-www-form-urlencoded" },
@@ -101,7 +120,9 @@ const duckduckgo: Engine = async (q, signal) =>
 
 const wikipedia: Engine = async (q, signal) => {
   const raw = await get(
-    `https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=4&format=json&srsearch=${encodeURIComponent(q)}`,
+    `https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=4&format=json&srsearch=${encodeURIComponent(
+      keywords(q).join(" ") || q,
+    )}`,
     { headers: HEADERS },
     signal,
   );
@@ -117,25 +138,45 @@ const wikipedia: Engine = async (q, signal) => {
   }
 };
 
-/** Tests point HELIX_SEARCH_ENDPOINT at a local page and use only that. */
 function engines(): Engine[] {
-  return process.env.HELIX_SEARCH_ENDPOINT ? [duckduckgo] : [bing, duckduckgo, wikipedia];
+  return process.env.HELIX_SEARCH_ENDPOINT ? [endpoint] : [inBrowser, wikipedia];
+}
+
+const STOP = new Set(
+  "a an and are as at be but by can could did do does for from had has have how i if in into is it its may me might more most my no not of on or our should so than that the their them then there these they this those to up was we were what when where which who whom why will with would you your about after all also any been before being between both each few further here just like many much new next now only other over own same some such through under until very while recent latest current today tell explain know think".split(
+    " ",
+  ),
+);
+
+/** The words in a question that a relevant page must mention. */
+export function keywords(q: string): string[] {
+  const words = q.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.+-]*/gu) || [];
+  return [...new Set(words.map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !STOP.has(w)))];
+}
+
+/** Drop results that share too few of the question's key words to be about it. */
+export function relevant(hit: Hit, kws: string[]) {
+  if (!kws.length) return true;
+  const hay = `${hit.title} ${hit.snippet} ${decodeURIComponent(hit.url)}`.toLowerCase();
+  const n = kws.filter((k) => hay.includes(k)).length;
+  return n >= Math.min(2, kws.length);
 }
 
 /**
  * Helix's own search, for models that have no web tool (local models,
- * most OpenAI-compatible servers). Tries several result pages because any one
- * of them may answer an app with a bot check. Results become numbered sources
- * the model must cite as [[n]](url).
+ * most OpenAI-compatible servers): a hidden Chromium window in the desktop
+ * app, then Wikipedia. Results that don't mention the question's key words
+ * are dropped. Results become numbered sources the model must cite as [[n]](url).
  */
 export async function searchWeb(query: string, signal?: AbortSignal): Promise<Found[]> {
   const q = query.replace(/\s+/g, " ").trim().slice(0, 300);
   if (!q) return [];
+  const kws = keywords(q);
   const hits: Hit[] = [];
   for (const engine of engines()) {
     if (signal?.aborted) return [];
     for (const h of await engine(q, signal)) {
-      if (!hits.some((x) => x.url === h.url)) hits.push(h);
+      if (relevant(h, kws) && !hits.some((x) => x.url === h.url)) hits.push(h);
     }
     if (hits.length >= 4) break;
   }

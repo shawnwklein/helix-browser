@@ -174,12 +174,54 @@ function secretStore() {
   };
 }
 
+/**
+ * Helix's own web search for models without one (Ollama and other local or
+ * OpenAI-compatible servers). Search pages give scripted requests bot checks
+ * or one-word matches, so the query runs in a real hidden Chromium window with
+ * its own cookie jar, reused between searches, one search at a time.
+ */
+let searchWin = null;
+let searchQueue = Promise.resolve();
+function browserSearch(query) {
+  const run = async () => {
+    if (!searchWin || searchWin.isDestroyed()) {
+      searchWin = new BrowserWindow({
+        show: false,
+        webPreferences: { partition: "persist:helix-search", sandbox: true, backgroundThrottling: false },
+      });
+      searchWin.webContents.setAudioMuted(true);
+      searchWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    }
+    const wc = searchWin.webContents;
+    const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=en`;
+    const loaded = wc.loadURL(url).catch(() => {});
+    const timeout = new Promise((r) => setTimeout(r, 12000));
+    await Promise.race([loaded, timeout]);
+    if (searchWin.isDestroyed()) return [];
+    try {
+      return await wc.executeJavaScript(
+        `[...document.querySelectorAll("li.b_algo")].slice(0, 8).map((li) => {
+          const a = li.querySelector("h2 a");
+          const p = li.querySelector(".b_caption p, p");
+          return { url: a ? a.href : "", title: a ? a.textContent.trim() : "", snippet: p ? p.textContent.replace(/\\s+/g, " ").trim() : "" };
+        }).filter((r) => r.url)`,
+      );
+    } catch {
+      return [];
+    }
+  };
+  const next = searchQueue.then(run, run);
+  searchQueue = next.catch(() => {});
+  return next;
+}
+
 async function resolveChromeUrl() {
   if (!app.isPackaged) {
     return process.env.HELIX_URL || "http://127.0.0.1:5173";
   }
-  const { handleApi, configureStore } = await import("./helix-api.mjs");
+  const { handleApi, configureStore, configureBrowserSearch } = await import("./helix-api.mjs");
   configureStore(secretStore());
+  configureBrowserSearch(browserSearch);
   host = await startHelixHost({
     distDir: path.join(__dirname, "../dist"),
     handleApi,
@@ -213,6 +255,9 @@ async function createWindow() {
   win.on("closed", () => {
     win = null;
     pages.clear();
+    // The hidden search window must not keep Helix running.
+    if (searchWin && !searchWin.isDestroyed()) searchWin.destroy();
+    searchWin = null;
   });
 
   await win.loadURL(chromeUrl);
@@ -259,11 +304,12 @@ app.whenReady().then(async () => {
 
   await createWindow();
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) void createWindow();
+    if (!win) void createWindow();
   });
 });
 
 app.on("window-all-closed", () => {
   host?.server.close();
+  if (searchWin && !searchWin.isDestroyed()) searchWin.destroy();
   if (process.platform !== "darwin") app.quit();
 });

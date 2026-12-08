@@ -260,3 +260,4 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse) {
 }
 
 export { configureStore } from "./providers/connections";
+export { configureBrowserSearch } from "./websearch";
